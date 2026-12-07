@@ -1,26 +1,36 @@
 # FLY_IN
 
-FLY_IN is a Python drone-routing and pathfinding simulation project. It reads a map description from a file, validates it, and builds an in-memory graph that can be used to coordinate drones between zones.
+_This project has been created as part of the 42 curriculum by eenassir._
 
-> **Project status:** the map parser and command-line entry point are under active development. Route finding and the full simulation loop are not yet implemented.
+## Description
 
-## Features
+FLY_IN is a Python drone-routing simulation that parses a map description, validates it, constructs a graph, and provides the foundation for routing drones from a start hub to an end hub.
 
-- Command-line interface for loading a map file
-- Map parsing with line-numbered validation errors
-- Support for zones, drone counts, and connection capacity metadata
-- Graph-based representation for future route and simulation logic
-- Make targets for installation, execution, debugging, and linting
+The project represents zones and connections as graph entities. Each zone may define a type, color, and maximum number of drones, while each connection may define its capacity. The parser transforms a text map into structured data that can be used by routing and simulation components.
 
-## Requirements
+The project is being developed in stages. Map parsing and the command-line entry point are implemented, while route selection and the complete simulation algorithm are planned for future development.
+
+## Project Goals
+
+- Read and validate a structured map file.
+- Represent zones, connections, capacities, and drone data as graph objects.
+- Select valid routes from the start hub to the end hub.
+- Coordinate multiple drones while respecting zone and connection limits.
+- Present simulation results clearly in the terminal.
+- Provide maintainable Python code with static and lint checks.
+
+## Instructions
+
+### Requirements
 
 - Python 3.10 or newer
 - GNU Make
-- `flake8` and `mypy` for linting (installed with `make install`)
+- `pip`
+- `flake8` and `mypy` for development checks
 
-## Getting Started
+### Installation
 
-Clone the repository:
+Clone the repository and enter it:
 
 ```bash
 git clone https://github.com/eenassir/Fly_in.git
@@ -33,50 +43,124 @@ Install the development tools:
 make install
 ```
 
-Run the application with a map file:
+### Running the Program
+
+Run FLY_IN through Make:
 
 ```bash
 make run MAP=maps/example.txt
 ```
 
-You can also run it directly:
+The Makefile uses `main.py` and the selected map file:
 
 ```bash
-python3 main.py <map_file>
+python3 main.py maps/example.txt
 ```
 
-## Map File Format
+If no map is supplied, the default target value is `maps/example.txt`:
 
-The exact map format is defined by `parser/Parser.py`. Map files should contain:
+```bash
+make run
+```
 
-- A first line specifying the number of drones
-- Zone declarations
-- Optional connection declarations
-- `#`-prefixed comments for human-readable annotations
+To start the Python debugger:
 
-Example:
+```bash
+make debug MAP=maps/example.txt
+```
+
+To remove generated cache files:
+
+```bash
+make clean
+```
+
+### Development Checks
+
+Run the standard lint and type checks:
+
+```bash
+make lint
+```
+
+Run strict static type checking:
+
+```bash
+make lint-strict
+```
+
+## Map Format
+
+A map file should contain the number of drones on its first parsed line, followed by zone and connection declarations. Blank lines and lines beginning with `#` are ignored.
+
+An example input can be written as:
 
 ```text
 # Number of drones
-5
+3
 
-# Define zones using the parser's supported zone syntax
-start_hub: ...
-end_hub: ...
+# Zones
+start_hub:A:black:2
+hub:B:red:2
+end_hub:C:white:3
+
+# Connection
+start_hub-hub:2
+hub-end_hub:2
 ```
 
-> The example above is illustrative; use the syntax currently implemented in `parser/Parser.py` for a complete and valid map.
+The parser validates the input and reports errors with the corresponding line number. The exact declarations should follow the syntax implemented in `parser/Parser.py`.
 
-## Make Targets
+## Example Input and Output
 
-| Target | Description |
-|---|---|
-| `make install` | Install `flake8` and `mypy` |
-| `make run MAP=...` | Run FLY_IN with the selected map |
-| `make debug MAP=...` | Run the application with Python's debugger |
-| `make lint` | Run standard lint and type checks |
-| `make lint-strict` | Run strict `mypy` checks |
-| `make clean` | Remove Python and lint cache directories |
+### Input
+
+```text
+2
+start_hub:A:1
+hub:B:2
+end_hub:C:1
+A-B:1
+B-C:1
+```
+
+### Current Program Output
+
+After parsing the example, the current command-line application reports a summary of the loaded graph:
+
+```text
+drones: 2
+zones: 3, connections: 2
+start: A
+```
+
+The exact route and simulation output will be added when the pathfinding and simulation stages are implemented.
+
+## Algorithm Choices and Implementation Strategy
+
+The implementation is organized around a graph-based design:
+
+1. **Parsing:** `MapParser` reads the input file, removes comments and blank lines, identifies the drone count, and validates zone and connection declarations.
+2. **Validation:** Parsing errors are collected as `ParseError` exceptions containing a useful message and, when available, the source line number.
+3. **Graph construction:** Zones become graph vertices and connections become edges. Connection capacity and zone limits are retained as graph constraints.
+4. **Route search:** The planned routing stage should use breadth-first search or Dijkstra-based logic, depending on whether connections are unweighted or capacity-weighted.
+5. **Simulation:** Drones should be assigned to valid routes while respecting the capacity of zones and connections.
+6. **Output:** The application should report routes and simulation progress in a predictable, readable format.
+
+Breadth-first search is suitable for finding the shortest number of graph transitions. Dijkstra's algorithm is preferable if each edge receives a meaningful cost. The graph can be expanded to a time or capacity-aware representation if the final rules require drones to wait or avoid collisions.
+
+The project separates parsing, graph data, models, and command-line control. This separation makes it possible to test parsing independently and replace the routing algorithm without rewriting input handling.
+
+## Visual Representation
+
+The command-line interface presents simulation information through clearly labeled text output, including:
+
+- The number of drones.
+- The number of zones.
+- The number of connections.
+- The name of the start hub.
+
+Clear labels and predictable formatting improve readability because they allow users to verify parsed input quickly and diagnose invalid maps or incorrect routing behavior. In later development, a text-based visual route display or terminal graph rendering can show paths, zone occupancy, and remaining capacities.
 
 ## Project Structure
 
@@ -86,40 +170,44 @@ end_hub: ...
 ├── models/      Domain models for zones and connections
 ├── parser/      Map parsing and validation
 ├── main.py      Command-line entry point
-└── Makefile     Development and execution commands
+└── Makefile     Installation, execution, debugging, and lint commands
 ```
 
-## Development
+## Resources
 
-Run the standard checks:
+### Classic References
 
-```bash
-make lint
-```
+- [Python 3 Documentation](https://docs.python.org/3/) — Python language, standard library, type annotations, and file handling.
+- [Python Graph and Pathfinding Concepts](https://en.wikipedia.org/wiki/Graph_theory) — Graph theory terminology and principles.
+- [Breadth-First Search](https://en.wikipedia.org/wiki/Breadth-first_search) — Algorithm for finding routes with the fewest transitions.
+- [Dijkstra's Algorithm](https://en.wikipedia.org/wiki/Dijkstra%27s_algorithm) — Shortest-path algorithm for weighted graphs.
+- [Git Documentation](https://git-scm.com/doc) — Repository and version-control usage.
+- [Make Manual](https://www.gnu.org/software/make/manual/) — Makefile commands and target behavior.
+- [flake8 Documentation](https://flake8.pycqa.org/) — Python style and linting rules.
+- [mypy Documentation](https://mypy.readthedocs.io/) — Static type checking for Python.
 
-For stricter static type validation:
+### Use of AI
 
-```bash
-make lint-strict
-```
+AI was used as a development and documentation assistant. Its tasks included:
 
-Remove generated cache files:
+- Drafting the project README and organizing it into standard documentation sections.
+- Reviewing the repository structure to describe the Makefile, entry point, parser, graph, and model directories accurately.
+- Suggesting professional commit and documentation language.
 
-```bash
-make clean
-```
+AI was not used to replace project implementation decisions or to generate a final solution. All repository changes should be reviewed, tested, and validated by the project author.
 
 ## Roadmap
 
-- Complete graph construction
-- Implement drone routing and pathfinding
-- Add route optimization and collision avoidance
-- Produce simulation results and progress reporting
-- Add automated tests and example map files
+- Complete graph construction and data-model validation.
+- Implement shortest-path routing.
+- Add capacity-aware drone assignment.
+- Add clear route and simulation output.
+- Add automated unit and integration tests.
+- Add additional example maps.
 
 ## Contributing
 
-Contributions are welcome. Please keep changes focused, follow the existing Python style, and run the lint checks before submitting a pull request.
+Contributions should be focused and maintainable. Run `make lint` before submitting changes, document new map syntax in this README, and add tests for parser or routing behavior when applicable.
 
 ## License
 
